@@ -17,7 +17,8 @@ $All = [System.Windows.Automation.Condition]::TrueCondition
 
 $Out = (New-Item -ItemType Directory -Force $Out).FullName
 $file = Join-Path $Out 'notes.md'
-[IO.File]::WriteAllText($file, "회의록`n`n**굵은 글자** 확인`n")
+$rest = "`n`n**굵은 글자** 확인`n`n| 표 |`n| --- |`n" + ((1..60 | ForEach-Object { "| $_ |" }) -join "`n") + "`n"
+[IO.File]::WriteAllText($file, "회의록$rest")
 
 function Save-Screen($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -76,7 +77,7 @@ try {
   Save-Screen 'split.png'
   Send-Keys '^s'
   $saved = [IO.File]::ReadAllText($file)
-  if ($saved -ne "# 회의록`n`n**굵은 글자** 확인`n") { throw "saved text is wrong: $saved" }
+  if ($saved -ne "# 회의록$rest") { throw "saved text is wrong: $saved" }
 
   # Other windows pop up over the app on the ARM runner, and would close the menu.
   if ($env:RUNNER_ARCH -ne 'ARM64') {
@@ -88,6 +89,22 @@ try {
     $count = [Win.Mouse]::GetMenuItemCount($menu)
     if ($count -ne 3) { throw "context menu has $count items" }
     Send-Keys '{ESC}'
+
+    # Scrolling the editor down must never move the preview back up.
+    Invoke-Click (Find-Element $window '분할' 'Button')
+    $row = Find-Element $window '표' 'Text'
+    $r = (Find-Element $window '*' 'Edit').Current.BoundingRectangle
+    [void][Win.Mouse]::SetCursorPos($r.X + $r.Width / 2, $r.Y + $r.Height / 2)
+    $ys = foreach ($n in 1..50) {
+      [Win.Mouse]::mouse_event(0x800, 0, 0, [uint32]4294967276, [UIntPtr]::Zero) # wheel, -20
+      Start-Sleep -Milliseconds 120
+      $row.Current.BoundingRectangle.Y
+    }
+    Save-Screen 'scrolled.png'
+    Write-Host "preview position: $($ys -join ' ')"
+    $back = 1..49 | Where-Object { $ys[$_] -gt $ys[$_ - 1] + 1 }
+    if ($back) { throw "the preview jumped back $(@($back).Count) times" }
+    if ($ys[0] - $ys[-1] -lt 100) { throw 'the preview did not follow the editor' }
   }
   Write-Host 'smoke test passed'
 } catch {
