@@ -57,3 +57,20 @@ test("the buttons can be switched off, and zen mode hides them", async ({ page }
   await page.getByLabel("Formatting toolbar").uncheck();
   await expect(page.locator(".format-toolbar")).toHaveCount(0);
 });
+
+// The text is painted by a layer under the textarea, so bold must not be wider
+// than the plain text the caret follows. Font fallback differs per system.
+test("bold text stays under the caret on Windows", async ({ page }) => {
+  test.skip(process.platform !== "win32");
+  await launch(page, { files: { [A]: "# 회의록 정리 (1)\n\n**굵은 글자, bold!**\n" }, openAtLaunch: [A] });
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const widths = await page.locator(".editor-syntax .md-heading, .editor-syntax .md-strong").evaluateAll((spans) =>
+    spans.map((el) => {
+      const bold = el.getBoundingClientRect().width;
+      (el as HTMLElement).style.fontWeight = "400";
+      return [bold, el.getBoundingClientRect().width];
+    }),
+  );
+  expect(widths.length).toBeGreaterThan(1);
+  for (const [bold, plain] of widths) expect(Math.abs(bold - plain)).toBeLessThan(0.5);
+});

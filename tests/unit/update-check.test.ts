@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 function release(tag: string) {
-  return { ok: true, json: async () => ({ tag_name: tag, html_url: `https://github.com/vaibhav-kakde-in/mdhero/releases/tag/${tag}` }) };
+  return { ok: true, json: async () => ({ tag_name: tag, html_url: `https://github.com/Peace-Min/mdhero/releases/tag/${tag}` }) };
 }
 
 async function load() {
@@ -48,7 +48,7 @@ describe("the update check sends nothing about the user", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     const url = new URL(fetchMock.mock.calls[0][0]);
     expect(url.origin).toBe("https://api.github.com");
-    expect(url.pathname).toBe("/repos/vaibhav-kakde-in/mdhero/releases/latest");
+    expect(url.pathname).toBe("/repos/Peace-Min/mdhero/releases/latest");
     expect(url.search).toBe("");
   });
 

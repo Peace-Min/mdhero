@@ -478,7 +478,9 @@
     margin: 0;
     padding: 32px;
     border: none;
-    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, monospace;
+    /* Consolas and Malgun Gothic keep their widths in bold. The Korean Windows
+       monospace default does not, which pulls the caret off bold text. */
+    font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, "Malgun Gothic", monospace;
     tab-size: 2;
     -moz-tab-size: 2;
     white-space: pre-wrap;
