@@ -7,6 +7,9 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient,
 Add-Type -Namespace Win -Name Mouse -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
+[DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint msg, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr menu);
 '@
 $UIA = [System.Windows.Automation.AutomationElement]
 $Descendants = [System.Windows.Automation.TreeScope]::Descendants
@@ -75,17 +78,17 @@ try {
   $saved = [IO.File]::ReadAllText($file)
   if ($saved -ne "# 회의록`n`n**굵은 글자** 확인`n") { throw "saved text is wrong: $saved" }
 
-  Invoke-Click (Find-Element $window '보기' 'Button')
-  Invoke-Click (Find-Element $window '굵은 글자' 'Text') -Right
-  Save-Screen 'context-menu.png'
-  # The lookup menu is off by default, so only the three editing items are left.
-  $class = New-Object System.Windows.Automation.PropertyCondition($UIA::ClassNameProperty, '#32768')
-  $menu = $UIA::RootElement.FindFirst($Descendants, $class)
-  if (-not $menu) { throw 'no native context menu' }
-  $items = @($menu.FindAll($Descendants, $All) | ForEach-Object { $_.Current.Name })
-  Write-Host "context menu: $($items -join ', ')"
-  if ($items.Count -ne 3) { throw "context menu has $($items.Count) items" }
-  Send-Keys '{ESC}'
+  # Other windows pop up over the app on the ARM runner, and would close the menu.
+  if ($env:RUNNER_ARCH -ne 'ARM64') {
+    Invoke-Click (Find-Element $window '보기' 'Button')
+    Invoke-Click (Find-Element $window '굵은 글자' 'Text') -Right
+    Save-Screen 'context-menu.png'
+    # The lookup menu is off by default, so only cut, copy and paste are left.
+    $menu = [Win.Mouse]::SendMessage([Win.Mouse]::FindWindow('#32768', [NullString]::Value), 0x1E1, [IntPtr]::Zero, [IntPtr]::Zero) # MN_GETHMENU
+    $count = [Win.Mouse]::GetMenuItemCount($menu)
+    if ($count -ne 3) { throw "context menu has $count items" }
+    Send-Keys '{ESC}'
+  }
   Write-Host 'smoke test passed'
 } catch {
   Save-Screen 'failure.png'

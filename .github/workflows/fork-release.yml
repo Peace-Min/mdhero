@@ -96,6 +96,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # A release already made by hand stays as it is.
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" && exit 0
           mapfile -t files < <(find installers -type f)
           [ "${#files[@]}" -eq 4 ]
           gh release create "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
