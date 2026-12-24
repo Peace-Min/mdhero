@@ -1,6 +1,7 @@
 import { writable, get } from "svelte/store";
 import { document as docStore } from "./document";
 import { dropHistory } from "../utils/edit-history";
+import { withLineEndingsOf } from "../utils/line-endings";
 import {
   collapsedGroupIds,
   isGroupColor,
@@ -432,11 +433,13 @@ function createTabStore() {
     );
   }
 
-  function updateEditContent(id: string, newContent: string) {
+  /** Takes the editor's text, which has lost the file's own line endings. */
+  function updateEditContent(id: string, editorText: string) {
     tabs.update((ts) =>
       ts.map((t) => {
         if (t.id !== id) return t;
-        return { ...t, editContent: newContent, dirty: newContent !== t.content };
+        const editContent = withLineEndingsOf(t.content, editorText);
+        return { ...t, editContent, dirty: editContent !== t.content };
       })
     );
   }
