@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSplitSync, ECHO_WINDOW_MS, type SyncPane } from "../../src/lib/utils/split-sync";
+import { createSplitSync, ECHO_WINDOW_MS, invert, previewTopFor, type SyncPane } from "../../src/lib/utils/split-sync";
 import { fractionalLineAtOffset, lineAtOffset, pixelAtLine } from "../../src/lib/utils/scroll-sync";
 
 function pane(line = 0): SyncPane & { line: number; scrolls: number[] } {
   const p = {
     line,
     scrolls: [] as number[],
-    readLine: () => p.line,
-    scrollToLine: vi.fn((l: number) => {
+    readPosition: () => p.line,
+    scrollToPosition: vi.fn((l: number) => {
       p.line = l;
       p.scrolls.push(l);
     }),
@@ -140,5 +140,28 @@ describe("fractional line ↔ pixel mapping", () => {
     expect(pixelAtLine([], 3)).toBe(0);
     expect(pixelAtLine(offsets, 400)).toBe(120);
     expect(pixelAtLine(offsets, -5)).toBe(0);
+  });
+});
+
+describe("the preview's place for the editor's", () => {
+  // A preview twice as tall as the source, in panes of 100px.
+  const f = (top: number) => previewTopFor(top, 900, 100, 2100, (t) => t * 2);
+
+  it("follows the source line until the last screenful, then reaches the end with the editor", () => {
+    expect(f(0)).toBe(0);
+    expect(f(800)).toBe(1600);
+    expect(f(900)).toBe(2100);
+  });
+
+  it("never goes back, and comes back to where it started", () => {
+    for (let top = 1; top <= 900; top++) {
+      expect(f(top)).toBeGreaterThan(f(top - 1));
+      expect(Math.abs(invert(f, f(top), 900) - top)).toBeLessThan(0.5);
+    }
+  });
+
+  it("is safe when the editor has nothing to scroll", () => {
+    expect(previewTopFor(0, 0, 100, 500, () => 0)).toBe(0);
+    expect(invert(() => 0, 200, 0)).toBe(0);
   });
 });

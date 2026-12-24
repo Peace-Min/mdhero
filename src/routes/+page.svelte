@@ -30,6 +30,7 @@
   import { initFileWatcher, stopFileWatcher } from "$lib/tauri/watcher";
   import { restoreSession } from "$lib/tauri/session";
   import { attachSplitSync, type SplitSync } from "$lib/utils/split-sync";
+  import { toEditorText } from "$lib/utils/line-endings";
   import { themeMode, cycleTheme } from "$lib/stores/theme";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { invoke } from "@tauri-apps/api/core";
@@ -61,7 +62,7 @@
   import { checkForUpdates, updateAvailable, updateDismissed, checkInFlight } from "$lib/stores/updater";
   import { get } from "svelte/store";
   import { t, translate, hasChosenLocale } from "$lib/i18n";
-  import { getCurrentSourceLine, scrollToSourceLine, type ViewMode } from "$lib/utils/scroll-sync";
+  import { getCurrentSourceLine, scrollToSourceLine, viewerScrollFor, type ViewMode } from "$lib/utils/scroll-sync";
   import { gutterHtml, gutterWidth, lineCount } from "$lib/utils/line-gutter";
   import { createWheelZoom } from "$lib/utils/wheel-zoom";
   import {
@@ -124,6 +125,11 @@
   let restoreTimer: ReturnType<typeof setTimeout> | undefined;
   let scrollSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** How many lines the text a tab shows has, unsaved edits included. */
+  function sourceLines(tab: Tab): number {
+    return (tab.dirty ? tab.editContent : tab.content).split("\n").length;
+  }
+
   function handleScrollForProgress() {
     if (isRestoring) return;
     const tab = tabStore.getActiveTab();
@@ -134,7 +140,7 @@
     scrollSaveTimer = setTimeout(() => {
       // Tiny-file edge case: skip save if document fits in viewport
       if (document.documentElement.scrollHeight <= window.innerHeight) return;
-      const line = getCurrentSourceLine("viewer");
+      const line = getCurrentSourceLine("viewer", sourceLines(tab));
       saveProgress(tab.filePath, line);
     }, 500);
   }
@@ -146,7 +152,7 @@
     if (tab.filePath.startsWith("paste://")) return;
     // Tiny-file edge case: skip save if document fits in viewport
     if (document.documentElement.scrollHeight <= window.innerHeight) return;
-    const line = getCurrentSourceLine("viewer");
+    const line = getCurrentSourceLine("viewer", sourceLines(tab));
     saveProgress(tab.filePath, line);
   }
 
@@ -166,23 +172,16 @@
         const article = document.querySelector("article.prose");
         if (!article) { isRestoring = false; return; }
 
-        const elements = Array.from(article.querySelectorAll<HTMLElement>("[data-source-line]"));
-        if (elements.length === 0) { isRestoring = false; return; }
-
-        // Find the saved line if it still exists, else fall back to the last
-        // element (handles file-shrunk case where saved line no longer exists)
-        let target: HTMLElement | null = null;
-        for (const el of elements) {
-          const elLine = parseInt(el.getAttribute("data-source-line") || "0", 10);
-          if (elLine >= savedLine) { target = el; break; }
-        }
-        if (!target) target = elements[elements.length - 1];
+        const tab = tabStore.getActiveTab();
+        if (!tab || !article.querySelector("[data-source-line]")) { isRestoring = false; return; }
 
         // Tiny-file edge case: don't restore if document fits in viewport
         const docHeight = document.documentElement.scrollHeight;
         if (docHeight <= window.innerHeight) { isRestoring = false; return; }
 
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        // The saved line can be deep inside a long table or list. A line past
+        // the end of a file that has since become shorter lands at its end.
+        window.scrollTo({ top: viewerScrollFor(savedLine, sourceLines(tab)), behavior: "smooth" });
 
         // Clear isRestoring on scrollend (preferred) with 1s timeout fallback
         // for WebViews that don't support the scrollend event
@@ -365,7 +364,8 @@
     // behind when the on-screen target changes.
     searchVisible = false;
 
-    const line = getCurrentSourceLine(currentMode);
+    const lines = sourceLines(activeTab);
+    const line = getCurrentSourceLine(currentMode, lines);
 
     // Apply state changes for the target mode
     if (target === "editor") {
@@ -410,7 +410,7 @@
     // browser compute its scrollHeight before we set scrollTop.
     tick().then(() => {
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => scrollToSourceLine(target, line));
+        requestAnimationFrame(() => scrollToSourceLine(target, line, lines));
       });
     });
   }
@@ -1301,7 +1301,7 @@
       if (prevTab && !prevTab.isEditing && !prevTab.filePath.startsWith("paste://")) {
         clearTimeout(scrollSaveTimer);
         if (document.documentElement.scrollHeight > window.innerHeight) {
-          const line = getCurrentSourceLine("viewer");
+          const line = getCurrentSourceLine("viewer", sourceLines(prevTab));
           saveProgress(prevTab.filePath, line);
         }
       }
@@ -1434,7 +1434,7 @@
            saving into the new tab) the previous tab's text. -->
       {#key activeTab.id}
         <Editor
-          value={activeTab.editContent}
+          value={toEditorText(activeTab.editContent)}
           onChange={(v) => tabStore.updateEditContent(activeTab!.id, v)}
           historyKey={activeTab.id}
           diskRevision={activeTab.diskRevision ?? 0}
@@ -1459,7 +1459,7 @@
       <!-- One Editor per tab, as in Split above (#129). -->
       {#key activeTab.id}
         <Editor
-          value={activeTab.editContent}
+          value={toEditorText(activeTab.editContent)}
           onChange={(v) => tabStore.updateEditContent(activeTab!.id, v)}
           historyKey={activeTab.id}
           diskRevision={activeTab.diskRevision ?? 0}

@@ -17,15 +17,15 @@ export type ViewMode = "viewer" | "raw" | "editor";
 
 const TOOLBAR_TABBAR_HEIGHT = 80; // approximate sticky chrome at top
 
-/** Read the source line currently anchored at the top of the viewport. */
-export function getCurrentSourceLine(mode: ViewMode): number {
-  if (mode === "viewer") return readViewerLine();
+/** Read the source line currently anchored at the top of the viewport, in a source of `lineCount` lines. */
+export function getCurrentSourceLine(mode: ViewMode, lineCount: number): number {
+  if (mode === "viewer") return interpolate(viewerAnchors(lineCount), "y", "line", window.scrollY);
   if (mode === "raw") return readRawLine();
   return readEditorLine();
 }
 
 /** Scroll the destination mode so source `line` is anchored at the top. */
-export function scrollToSourceLine(mode: ViewMode, line: number): void {
+export function scrollToSourceLine(mode: ViewMode, line: number, lineCount: number): void {
   if (line <= 0) {
     if (mode === "editor") {
       const ta = getEditorEl();
@@ -35,77 +35,44 @@ export function scrollToSourceLine(mode: ViewMode, line: number): void {
     }
     return;
   }
-  if (mode === "viewer") scrollViewerToLine(line);
+  if (mode === "viewer") window.scrollTo(0, viewerScrollFor(line, lineCount));
   else if (mode === "raw") scrollRawToLine(line);
   else scrollEditorToLine(line);
 }
 
 // --- Viewer (rendered HTML with data-source-line stamps) ---
 
-function readViewerLine(): number {
-  const article = document.querySelector("article.prose");
-  if (!article) return 0;
-  const elements = article.querySelectorAll<HTMLElement>("[data-source-line]");
-  if (elements.length === 0) return 0;
-
-  // Topmost block whose bottom is below the chrome line is the one "in view".
-  // Return its start line PLUS the fraction of the block scrolled above the
-  // chrome line — the fraction is what keeps your place when one block wraps
-  // across many rows (issue #21); without it, deep-in-a-block positions snap
-  // back to the block's first line on a mode switch.
-  for (const el of elements) {
-    const rect = el.getBoundingClientRect();
-    if (rect.bottom > TOOLBAR_TABBAR_HEIGHT) {
-      const frac =
-        rect.height > 0 ? clamp01((TOOLBAR_TABBAR_HEIGHT - rect.top) / rect.height) : 0;
-      return lineOf(el) + frac;
-    }
-  }
-  // Past the end — return the last block's line
-  return lineOf(elements[elements.length - 1]);
+/** The window scroll that puts fractional source line `line` below the chrome. */
+export function viewerScrollFor(line: number, lineCount: number): number {
+  return interpolate(viewerAnchors(lineCount), "line", "y", line);
 }
 
-function scrollViewerToLine(anchor: number): void {
-  const article = document.querySelector("article.prose");
-  if (!article) return;
-  const elements = Array.from(article.querySelectorAll<HTMLElement>("[data-source-line]"));
-  if (elements.length === 0) return;
-
-  const floor = Math.floor(anchor);
-  const frac = anchor - floor;
-
-  // The block at or just before the target line; the fraction then positions
-  // the viewport within that block to mirror the source mode.
-  let target = elements[0];
-  for (const el of elements) {
-    if (lineOf(el) <= floor) target = el;
-    else break;
-  }
-
-  const rect = target.getBoundingClientRect();
-  window.scrollTo(0, window.scrollY + rect.top + frac * rect.height - TOOLBAR_TABBAR_HEIGHT);
+function viewerAnchors(lineCount: number): BlockAnchor[] {
+  const article = document.querySelector<HTMLElement>("article.prose");
+  return article ? blockAnchors(article, TOOLBAR_TABBAR_HEIGHT - window.scrollY, lineCount) : [{ line: 0, y: 0 }];
 }
 
 function lineOf(el: HTMLElement): number {
   return parseInt(el.getAttribute("data-source-line") || "0", 10);
 }
 
-// --- Rendered blocks inside a scroll container (split-mode preview, #74) ---
+// --- Rendered blocks (the viewer, and the split-mode preview, #74) ---
 //
 // Only the first source line of a block is stamped, and a table or a list spans
 // many. Positions in between are interpolated from one stamp to the next, so
 // line ↔ pixel is continuous and only ever increases. Taking the fraction of a
 // line as a fraction of the whole block instead made the preview run through
-// the block once per source line, jumping back at the start of each.
+// the block once per source line, jumping back at the start of each, and a mode
+// switch deep inside a table land on its first row.
 
-interface BlockAnchor {
+export interface BlockAnchor {
   line: number;
-  /** scrollTop that puts `line` at the top of the container. */
+  /** Scroll position that puts `line` at the top of the view. */
   y: number;
 }
 
-function blockAnchors(container: HTMLElement, lineCount: number): BlockAnchor[] {
-  const origin = container.getBoundingClientRect().top - container.scrollTop;
+/** @param origin Viewport y that scroll position 0 starts from. */
+function blockAnchors(root: HTMLElement, origin: number, lineCount: number): BlockAnchor[] {
   const anchors: BlockAnchor[] = [{ line: 0, y: 0 }];
   let bottom = 0;
   // Out-of-order blocks are skipped: footnotes are drawn at the end, wherever
@@ -114,7 +81,7 @@ function blockAnchors(container: HTMLElement, lineCount: number): BlockAnchor[] 
     const last = anchors[anchors.length - 1];
     if (line > last.line && y >= last.y) anchors.push({ line, y });
   };
-  for (const el of container.querySelectorAll<HTMLElement>("[data-source-line]")) {
+  for (const el of root.querySelectorAll<HTMLElement>("[data-source-line]")) {
     const rect = el.getBoundingClientRect();
     if (rect.height === 0) continue;
     add(lineOf(el), rect.top - origin);
@@ -124,7 +91,7 @@ function blockAnchors(container: HTMLElement, lineCount: number): BlockAnchor[] 
   return anchors;
 }
 
-function interpolate(anchors: BlockAnchor[], from: "line" | "y", to: "line" | "y", value: number): number {
+export function interpolate(anchors: BlockAnchor[], from: "line" | "y", to: "line" | "y", value: number): number {
   let i = anchors.length - 1;
   while (i > 0 && anchors[i][from] > value) i--;
   const a = anchors[i];
@@ -133,14 +100,9 @@ function interpolate(anchors: BlockAnchor[], from: "line" | "y", to: "line" | "y
   return a[to] + clamp01((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to]);
 }
 
-/** Fractional source line at the top of `container`, for a source of `lineCount` lines. */
-export function readBlockLineIn(container: HTMLElement, lineCount: number): number {
-  return interpolate(blockAnchors(container, lineCount), "y", "line", container.scrollTop);
-}
-
-/** Scroll `container` so fractional source line `anchor` sits at its top. */
-export function scrollBlocksToLineIn(container: HTMLElement, anchor: number, lineCount: number): void {
-  container.scrollTop = interpolate(blockAnchors(container, lineCount), "line", "y", anchor);
+/** Where each block sits inside a scrolling `container`, for a source of `lineCount` lines. */
+export function blockAnchorsIn(container: HTMLElement, lineCount: number): BlockAnchor[] {
+  return blockAnchors(container, container.getBoundingClientRect().top - container.scrollTop, lineCount);
 }
 
 // --- Raw (window-scrolled <pre class="raw-source">) ---

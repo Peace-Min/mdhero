@@ -1,17 +1,19 @@
 import {
+  blockAnchorsIn,
+  clamp01,
   fractionalLineAtOffset,
+  interpolate,
+  lineAtOffset,
   measureLineOffsets,
   pixelAtLine,
-  readBlockLineIn,
-  scrollBlocksToLineIn,
 } from "./scroll-sync";
 
 /**
  * Two-way scroll sync between the split-mode editor and its live preview (#74).
  *
- * Both panes speak "fractional source line": the editor maps its scrollTop
- * through the wrap-aware line offsets, the preview through the renderer's
- * `data-source-line` stamps. Whichever pane the user scrolls drives the other.
+ * Both panes speak "editor scrollTop". The preview translates it through the
+ * source line both show at the top (see `previewTopFor`), and back through the
+ * same function, so the panes agree whichever one the user scrolls.
  *
  * The one thing that goes wrong with two-way sync is the echo: driving pane B
  * fires B's own scroll event, which would drive A back, which fires A's scroll
@@ -21,10 +23,10 @@ import {
  */
 
 export interface SyncPane {
-  /** Fractional source line at the top of this pane's viewport. */
-  readLine(): number;
-  /** Scroll this pane so `line` sits at the top of its viewport. */
-  scrollToLine(line: number): void;
+  /** Where this pane is, as the editor scrollTop that shows the same place. */
+  readPosition(): number;
+  /** Scroll this pane to the place the editor shows at `position`. */
+  scrollToPosition(position: number): void;
 }
 
 export interface SplitSync {
@@ -48,10 +50,10 @@ export function createSplitSync(
   let disposed = false;
 
   function drive(from: SyncPane, to: SyncPane, target: "editor" | "preview") {
-    const line = from.readLine();
+    const position = from.readPosition();
     if (target === "preview") mutePreviewUntil = now() + ECHO_WINDOW_MS;
     else muteEditorUntil = now() + ECHO_WINDOW_MS;
-    to.scrollToLine(line);
+    to.scrollToPosition(position);
   }
 
   return {
@@ -74,12 +76,46 @@ export function createSplitSync(
 }
 
 /**
+ * The preview scrollTop that goes with an editor scrollTop: `byLine`, the place
+ * where both show the same source line at the top. Over the editor's last
+ * screenful it eases towards the preview's own end, so both reach the bottom
+ * together. With the tops aligned all the way down, the end of the document
+ * stayed below the preview's edge whenever it is taller there than the source.
+ */
+export function previewTopFor(
+  editorTop: number,
+  editorMax: number,
+  editorHeight: number,
+  previewMax: number,
+  byLine: (editorTop: number) => number
+): number {
+  const top = Math.min(byLine(editorTop), previewMax);
+  const zone = Math.min(editorHeight, editorMax);
+  if (zone <= 0) return top;
+  return top + clamp01((editorTop - (editorMax - zone)) / zone) * (previewMax - top);
+}
+
+/** The largest `x` in 0..max with `f(x) <= y`, for an `f` that never decreases. */
+export function invert(f: (x: number) => number, y: number, max: number): number {
+  if (y <= 0) return 0;
+  if (f(max) <= y) return max;
+  let lo = 0;
+  let hi = max;
+  while (hi - lo > 0.25) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) <= y) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
  * Wire a textarea and a scrolling preview container together. Returns the
  * controller; call `dispose()` when leaving split mode.
  *
  * Line offsets for the textarea come from an off-screen mirror (see
  * `measureLineOffsets`) and are cached until the text or the pane width
- * changes, so a scroll costs one binary search, not a layout pass.
+ * changes, so a scroll costs a few binary searches, not a layout pass.
  */
 export function attachSplitSync(textarea: HTMLTextAreaElement, preview: HTMLElement): SplitSync {
   let cachedText: string | null = null;
@@ -96,16 +132,57 @@ export function attachSplitSync(textarea: HTMLTextAreaElement, preview: HTMLElem
     return cachedOffsets;
   };
 
+  const maxTop = (el: HTMLElement) => Math.max(0, el.scrollHeight - el.clientHeight);
+  /** editor scrollTop → preview scrollTop, as both panes are laid out now. */
+  const mapping = () => {
+    const lines = offsets();
+    const anchors = blockAnchorsIn(preview, lines.length);
+    const editorMax = maxTop(textarea);
+    const previewMax = maxTop(preview);
+    const height = textarea.clientHeight;
+    const byLine = (top: number) => interpolate(anchors, "line", "y", fractionalLineAtOffset(lines, top));
+    return {
+      anchors,
+      editorMax,
+      previewTop: (top: number) => previewTopFor(top, editorMax, height, previewMax, byLine),
+    };
+  };
+
   const editorPane: SyncPane = {
-    readLine: () => fractionalLineAtOffset(offsets(), textarea.scrollTop),
-    scrollToLine: (line) => {
-      textarea.scrollTop = Math.round(pixelAtLine(offsets(), line));
+    readPosition: () => textarea.scrollTop,
+    scrollToPosition: (top) => {
+      textarea.scrollTop = Math.round(top);
     },
   };
   const previewPane: SyncPane = {
-    readLine: () => readBlockLineIn(preview, offsets().length),
-    scrollToLine: (line) => scrollBlocksToLineIn(preview, line, offsets().length),
+    readPosition: () => {
+      // scrollTop can stop a fraction of a pixel short of the end.
+      const atEnd = preview.scrollTop >= maxTop(preview) - 1;
+      const { editorMax, previewTop } = mapping();
+      return atEnd ? editorMax : invert(previewTop, preview.scrollTop, editorMax);
+    },
+    scrollToPosition: (top) => {
+      const { anchors, previewTop } = mapping();
+      preview.scrollTop = withCaretInView(previewTop(top), top, anchors);
+    },
   };
+
+  /**
+   * While typing, moves `previewTop` just enough to keep the line being typed
+   * in view: a short source can fit the editor and still be a tall preview.
+   * Only after a re-render; a scroll follows the scroll.
+   */
+  let typing = false;
+  function withCaretInView(previewTop: number, editorTop: number, anchors: ReturnType<typeof blockAnchorsIn>): number {
+    if (!typing || document.activeElement !== textarea) return previewTop;
+    const lines = offsets();
+    const line = textarea.value.slice(0, textarea.selectionEnd).split("\n").length - 1;
+    const caretY = pixelAtLine(lines, line);
+    if (caretY < lines[lineAtOffset(lines, editorTop)] || caretY > editorTop + textarea.clientHeight) return previewTop;
+    const top = interpolate(anchors, "line", "y", line);
+    const bottom = interpolate(anchors, "line", "y", line + 1);
+    return Math.min(Math.max(previewTop, bottom - preview.clientHeight), top);
+  }
 
   const sync = createSplitSync(editorPane, previewPane);
   const onEditor = () => sync.onEditorScroll();
@@ -115,6 +192,11 @@ export function attachSplitSync(textarea: HTMLTextAreaElement, preview: HTMLElem
 
   return {
     ...sync,
+    syncFromEditor() {
+      typing = true;
+      sync.syncFromEditor();
+      typing = false;
+    },
     dispose() {
       textarea.removeEventListener("scroll", onEditor);
       preview.removeEventListener("scroll", onPreview);
