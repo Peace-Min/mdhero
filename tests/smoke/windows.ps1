@@ -40,7 +40,13 @@ function Find-Element($root, [string]$pattern, [string]$type = '*') {
   throw "not on screen: $pattern ($type)"
 }
 
+# The ARM runner opens a WSL update prompt over the app at some point.
+function Close-Prompt {
+  if ($env:CI) { Stop-Process -Name wsl -Force -ErrorAction SilentlyContinue }
+}
+
 function Invoke-Click($element, [switch]$Right) {
+  Close-Prompt
   $r = $element.Current.BoundingRectangle
   [void][Win.Mouse]::SetCursorPos($r.X + [Math]::Min(40, $r.Width / 2), $r.Y + $r.Height / 2)
   Start-Sleep -Milliseconds 200
@@ -51,6 +57,7 @@ function Invoke-Click($element, [switch]$Right) {
 }
 
 function Send-Keys($keys) {
+  Close-Prompt
   [System.Windows.Forms.SendKeys]::SendWait($keys)
   Start-Sleep -Milliseconds 800
 }
