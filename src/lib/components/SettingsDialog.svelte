@@ -6,6 +6,7 @@
   import { themeMode, type ThemeMode } from "$lib/stores/theme";
   import { isMac, MOD } from "$lib/utils/platform";
   import { t, locale, setLocale, SUPPORTED_LOCALES, type Locale } from "$lib/i18n";
+  import { blockWebImages } from "$lib/utils/web-images";
   import AILookupSettings from "./AILookupSettings.svelte";
 
   let { visible = $bindable(false) }: { visible: boolean } = $props();
@@ -177,23 +178,23 @@
               class="setting-switch"
             />
           </label>
-
-          <label class="setting-row">
-            <div class="setting-text">
-              <span class="setting-label">{$t('settings.autoCheckUpdates')}</span>
-              <span class="setting-hint">{$t('settings.autoCheckUpdatesHint')}</span>
-            </div>
-            <input
-              type="checkbox"
-              checked={$settings.autoCheckUpdates}
-              onchange={(e) => settings.update((s) => ({ ...s, autoCheckUpdates: e.currentTarget.checked }))}
-              class="setting-switch"
-            />
-          </label>
         </section>
 
         <section class="settings-section">
           <h3 class="section-title">{$t('settings.editor')}</h3>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.formatToolbar')}</span>
+              <span class="setting-hint">{$t('settings.formatToolbarHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.formatToolbar}
+              onchange={(e) => settings.update((s) => ({ ...s, formatToolbar: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
 
           <label class="setting-row">
             <div class="setting-text">
@@ -238,10 +239,73 @@
         </section>
 
         <section class="settings-section">
-          <h3 class="section-title">{$t('settings.aiLookup')}</h3>
-          <p class="section-hint">{$t('settings.aiLookupHint')}</p>
-          <AILookupSettings />
+          <h3 class="section-title">{$t('settings.online')}</h3>
+          <p class="section-hint">{$t('settings.onlineHint')}</p>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.autoCheckUpdates')}</span>
+              <span class="setting-hint">{$t('settings.autoCheckUpdatesHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.autoCheckUpdates}
+              onchange={(e) => settings.update((s) => ({ ...s, autoCheckUpdates: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.openFromUrl')}</span>
+              <span class="setting-hint">{$t('settings.openFromUrlHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.openFromUrl}
+              onchange={(e) => settings.update((s) => ({ ...s, openFromUrl: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.loadWebImages')}</span>
+              <span class="setting-hint">{$t('settings.loadWebImagesHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.loadWebImages}
+              onchange={(e) => {
+                const on = e.currentTarget.checked;
+                settings.update((s) => ({ ...s, loadWebImages: on }));
+                if (!on) blockWebImages();
+              }}
+              class="setting-switch"
+            />
+          </label>
+
+          <label class="setting-row">
+            <div class="setting-text">
+              <span class="setting-label">{$t('settings.webLookup')}</span>
+              <span class="setting-hint">{$t('settings.webLookupHint')}</span>
+            </div>
+            <input
+              type="checkbox"
+              checked={$settings.webLookup}
+              onchange={(e) => settings.update((s) => ({ ...s, webLookup: e.currentTarget.checked }))}
+              class="setting-switch"
+            />
+          </label>
         </section>
+
+        {#if $settings.webLookup}
+          <section class="settings-section">
+            <h3 class="section-title">{$t('settings.aiLookup')}</h3>
+            <p class="section-hint">{$t('settings.aiLookupHint')}</p>
+            <AILookupSettings />
+          </section>
+        {/if}
       </div>
     </div>
   </div>

@@ -257,7 +257,17 @@
     "aiLookup": "Recherche IA",
     "aiLookupHint": "Cliquez avec le bouton droit sur un texte sélectionné dans la visionneuse pour l'envoyer à un outil d'IA. Gérez les fournisseurs et les prompts enregistrés ci-dessous.",
     "language": "Langue",
-    "languageHint": "Langue d'affichage de l'interface."
+    "languageHint": "Langue d'affichage de l'interface.",
+    "formatToolbar": "Barre de mise en forme",
+    "formatToolbarHint": "Affiche au-dessus de l'éditeur des boutons pour les titres, le gras, les listes, etc.",
+    "online": "En ligne",
+    "onlineHint": "Fonctions qui utilisent Internet. Toutes sont désactivées par défaut.",
+    "openFromUrl": "Ouvrir depuis une URL",
+    "openFromUrlHint": "Récupère et ouvre des fichiers Markdown depuis une adresse web.",
+    "loadWebImages": "Charger les images du web",
+    "loadWebImagesHint": "Charge les images du web liées dans les documents. L'activation prend effet au prochain lancement de MDHero.",
+    "webLookup": "Menu IA et recherche web",
+    "webLookupHint": "Ajoute la recherche Google et des outils d'IA au menu contextuel du texte sélectionné."
   },
   "toc": {
     "onThisPage": "Sur cette page",
@@ -383,5 +393,25 @@
     "untitled": "Sans titre",
     "saveAsNotText": "MDHero ne peut enregistrer que des fichiers Markdown ou texte. Ajoutez .md à la fin de « {name} » et réessayez.",
     "saveAsOpenElsewhere": "« {name} » est déjà ouvert dans un autre onglet. Fermez d'abord cet onglet ou choisissez un autre nom."
+  },
+  "format": {
+    "toolbar": "Mise en forme",
+    "heading1": "Titre 1",
+    "heading2": "Titre 2",
+    "heading3": "Titre 3",
+    "bold": "Gras",
+    "italic": "Italique",
+    "strikethrough": "Barré",
+    "inlineCode": "Code en ligne",
+    "bulletList": "Liste à puces",
+    "numberedList": "Liste numérotée",
+    "taskList": "Liste de tâches",
+    "quote": "Citation",
+    "link": "Lien",
+    "image": "Image",
+    "table": "Tableau",
+    "tableHeader": "Colonne",
+    "codeBlock": "Bloc de code",
+    "rule": "Ligne horizontale"
   }
 }

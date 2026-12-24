@@ -2,6 +2,7 @@
   import { onMount, tick } from "svelte";
   import { get } from "svelte/store";
   import { invoke } from "@tauri-apps/api/core";
+  import { Menu } from "@tauri-apps/api/menu";
   import { settings, fontFamilyMap, getContentMaxWidth } from "$lib/stores/settings";
   import { tocEntries, activeHeadingId, extractToc, isObserverPaused } from "$lib/stores/toc";
   import { aiLookup, setPendingSelection } from "$lib/stores/aiLookup";
@@ -140,6 +141,25 @@
     headings.forEach((h) => observer!.observe(h));
   }
 
+  // The right-click menu without the entries that open a website.
+  let editMenu: Menu | undefined;
+  async function showEditMenu() {
+    try {
+      const previous = editMenu;
+      editMenu = await Menu.new({
+        items: [
+          { item: "Cut", text: translate("menu.cut") },
+          { item: "Copy", text: translate("menu.copy") },
+          { item: "Paste", text: translate("menu.paste") },
+        ],
+      });
+      void previous?.close();
+      await editMenu.popup();
+    } catch (err) {
+      console.error("context menu failed:", err);
+    }
+  }
+
   // Right-click on the rendered article opens the AI Lookup native context
   // menu. We suppress the default webview menu (Cut/Copy/Paste — they're
   // rebuilt as the first items of our menu) and pass a slim provider payload
@@ -148,6 +168,10 @@
   function handleContextMenu(e: MouseEvent) {
     e.preventDefault();
     const selection = window.getSelection()?.toString() ?? "";
+    if (!get(settings).webLookup) {
+      void showEditMenu();
+      return;
+    }
     setPendingSelection(selection);
 
     const providers = get(aiLookup).providers.map((p) => ({

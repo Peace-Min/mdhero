@@ -9,6 +9,7 @@
   import { pinnedFolders } from "$lib/stores/pinned";
   import { scanPinnedFolders, onWindowFocus, type MdFile } from "$lib/tauri/pinned-files";
   import { isUrl, toRawUrl, urlToFileName } from "$lib/utils/url";
+  import { settings } from "$lib/stores/settings";
   import { renderFull } from "$lib/renderer/pipeline";
   import { tabStore } from "$lib/stores/tabs";
   import { document as docStore } from "$lib/stores/document";
@@ -188,6 +189,7 @@
           <span>{$t('openDialog.browse')}</span>
           <span class="browse-hint">{MOD}+O</span>
         </button>
+        {#if $settings.openFromUrl}
         <div class="url-row">
           <input
             type="text"
@@ -202,6 +204,7 @@
         </div>
         {#if urlError}
           <div class="url-error-sm">{urlError}</div>
+        {/if}
         {/if}
       </div>
 

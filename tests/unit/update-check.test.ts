@@ -104,7 +104,14 @@ describe("the automatic check follows the Settings switch", () => {
     store.set("mdhero-settings", JSON.stringify({ autoCheckUpdates: on }));
   }
 
-  it("checks automatically when the switch is on (the default)", async () => {
+  it("makes no request by default", async () => {
+    const { checkForUpdates } = await load();
+    await checkForUpdates();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("checks automatically when the switch is on", async () => {
+    withSetting(true);
     fetchMock.mockResolvedValue(release("v0.2.11"));
     const { checkForUpdates } = await load();
     await checkForUpdates();

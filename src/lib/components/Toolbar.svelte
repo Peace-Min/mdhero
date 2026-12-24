@@ -167,9 +167,11 @@
       <button onclick={onPaste} class="btn btn-ghost" title={$t('toolbar.pasteTitle', { mod: MOD })}>
         {$t('toolbar.paste')}
       </button>
+      {#if $settings.openFromUrl}
       <button onclick={onUrl} class="btn btn-ghost opt-url" title={$t('toolbar.openUrlTitle')}>
         <svg width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="5.5"/><ellipse cx="7" cy="7" rx="2.5" ry="5.5"/><line x1="1.5" y1="7" x2="12.5" y2="7"/></svg>
       </button>
+      {/if}
     </div>
 
     {#if $document.fileName && currentHeading}
@@ -329,9 +331,11 @@
 
       {#if showMoreMenu}
         <div class="dropdown more-dropdown">
-          <button class="dropdown-item more-url" onclick={() => { closeAll(); onUrl(); }}>
-            <span>{$t('toolbar.openUrlTitle')}</span>
-          </button>
+          {#if $settings.openFromUrl}
+            <button class="dropdown-item more-url" onclick={() => { closeAll(); onUrl(); }}>
+              <span>{$t('toolbar.openUrlTitle')}</span>
+            </button>
+          {/if}
           <button class="dropdown-item" disabled={!$document.renderedHtml} onclick={toggleReaderControls}>
             <span>{$t('toolbar.readerTitle')}</span>
           </button>

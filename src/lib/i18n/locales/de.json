@@ -257,7 +257,17 @@
     "aiLookup": "KI-Nachschlage",
     "aiLookupHint": "Klicken Sie im Viewer mit der rechten Maustaste auf markierten Text, um ihn an ein KI-Tool zu senden. Verwalten Sie Anbieter und gespeicherte Prompts unten.",
     "language": "Sprache",
-    "languageHint": "Anzeigesprache der Oberfläche."
+    "languageHint": "Anzeigesprache der Oberfläche.",
+    "formatToolbar": "Formatierungsleiste",
+    "formatToolbarHint": "Zeigt über dem Editor Schaltflächen für Überschriften, Fettschrift, Listen und mehr.",
+    "online": "Online",
+    "onlineHint": "Funktionen, die das Internet nutzen. Standardmäßig sind alle ausgeschaltet.",
+    "openFromUrl": "Von URL öffnen",
+    "openFromUrlHint": "Markdown-Dateien von einer Webadresse laden und öffnen.",
+    "loadWebImages": "Bilder aus dem Web laden",
+    "loadWebImagesHint": "Lädt Bilder, auf die Dokumente im Web verweisen. Das Einschalten gilt ab dem nächsten Start von MDHero.",
+    "webLookup": "Menü für KI und Websuche",
+    "webLookupHint": "Ergänzt das Kontextmenü für markierten Text um Google-Suche und KI-Tools."
   },
   "toc": {
     "onThisPage": "Auf dieser Seite",
@@ -383,5 +393,25 @@
     "untitled": "Unbenannt",
     "saveAsNotText": "MDHero kann nur Markdown- oder Textdateien speichern. Hängen Sie .md an „{name}“ an und versuchen Sie es erneut.",
     "saveAsOpenElsewhere": "„{name}“ ist bereits in einem anderen Tab geöffnet. Schließen Sie zuerst diesen Tab oder wählen Sie einen anderen Namen."
+  },
+  "format": {
+    "toolbar": "Formatierung",
+    "heading1": "Überschrift 1",
+    "heading2": "Überschrift 2",
+    "heading3": "Überschrift 3",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "strikethrough": "Durchgestrichen",
+    "inlineCode": "Inline-Code",
+    "bulletList": "Aufzählung",
+    "numberedList": "Nummerierte Liste",
+    "taskList": "Aufgabenliste",
+    "quote": "Zitat",
+    "link": "Link",
+    "image": "Bild",
+    "table": "Tabelle",
+    "tableHeader": "Spalte",
+    "codeBlock": "Codeblock",
+    "rule": "Trennlinie"
   }
 }

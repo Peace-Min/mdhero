@@ -7,6 +7,7 @@
   import { patchLines } from "$lib/utils/line-patch";
   import { diffText, editKind, historyFor, type HistoryState, type TextSelection } from "$lib/utils/edit-history";
   import { formatForShortcut, type FormatEdit } from "$lib/utils/markdown-format";
+  import FormatToolbar from "./FormatToolbar.svelte";
   import { isMac } from "$lib/utils/platform";
 
   let {
@@ -21,6 +22,7 @@
     syntaxHighlighting = false,
     split = false,
     previewLeft = false,
+    formatToolbar = false,
   }: {
     value: string;
     onChange: (newValue: string) => void;
@@ -36,6 +38,8 @@
     split?: boolean;
     /** In Split, the preview takes the left half and the editor the right (#233). */
     previewLeft?: boolean;
+    /** Show the formatting buttons above the text. */
+    formatToolbar?: boolean;
   } = $props();
 
   let textareaEl: HTMLTextAreaElement | undefined = $state();
@@ -218,6 +222,7 @@
   // native menus); `applying` keeps them from being recorded twice.
   let selectionBefore: TextSelection = { start: 0, end: 0 };
   let applying = false;
+  let composing = false;
 
   function currentSelection(): TextSelection {
     return { start: textareaEl?.selectionStart ?? 0, end: textareaEl?.selectionEnd ?? 0 };
@@ -283,7 +288,13 @@
     afterChange();
   }
 
+  function handleCompositionStart() {
+    composing = true;
+    selectionBefore = currentSelection();
+  }
+
   function handleCompositionEnd() {
+    composing = false;
     editHistory.record(textareaEl!.value, selectionBefore, currentSelection(), "type");
   }
 
@@ -301,6 +312,17 @@
     ta.setSelectionRange(edit.selection.start, edit.selection.end);
     editHistory.record(ta.value, before, currentSelection(), "other");
     afterChange();
+  }
+
+  /** A click on a format button. */
+  function formatFromToolbar(format: (doc: string, selection: TextSelection) => FormatEdit) {
+    const ta = textareaEl;
+    if (!ta) return;
+    // Leaving the field commits a half-typed Korean, Japanese or Chinese
+    // character; editing around an open composition would garble it.
+    if (composing) ta.blur();
+    ta.focus();
+    applyFormat(ta, format(ta.value, currentSelection()));
   }
 
   function handleKeydown(e: KeyboardEvent) {
@@ -334,6 +356,9 @@
 </script>
 
 <div class="editor-wrap" class:split class:preview-left={split && previewLeft}>
+  {#if formatToolbar}
+    <FormatToolbar onFormat={formatFromToolbar} />
+  {/if}
   <div class="editor-stack" class:with-gutter={showLineNumbers} style="max-width: {maxWidth}; --gutter-w: {gutterWidth};">
     {#if showLineNumbers}
       <!-- Line-number gutter: a transparent mirror wrapping identically to the
@@ -370,7 +395,7 @@
       bind:value={localValue}
       onbeforeinput={handleBeforeInput}
       oninput={handleInput}
-      oncompositionstart={() => (selectionBefore = currentSelection())}
+      oncompositionstart={handleCompositionStart}
       oncompositionend={handleCompositionEnd}
       onkeydown={handleKeydown}
       onkeyup={updateActiveLine}
@@ -400,7 +425,8 @@
     right: 0;
     bottom: 0;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     background: #fafafa;
     z-index: 1;
   }
@@ -437,7 +463,7 @@
     position: relative;
     flex: 1;
     width: 100%;
-    height: 100%;
+    min-height: 0;
   }
 
   /* The textarea, the highlight backdrop, and the line-number gutter MUST share

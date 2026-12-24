@@ -100,6 +100,10 @@ test("pinning a folder in the Open dialog stays on the Folders tab and shows its
 // falls to the page, and Escape went there instead of to the dialog.
 test("Escape closes the Open dialog when nothing in it has the focus, and keeps the tab", async ({ page }) => {
   await launch(page, { files: { [OLD]: "# Old\n" }, openAtLaunch: [OLD] });
+  // The URL field used below is off by default.
+  await page.evaluate(() => localStorage.setItem("mdhero-settings", JSON.stringify({ openFromUrl: true })));
+  await page.reload();
+  await expect(page.locator("article h1")).toBeVisible();
   const dialog = page.locator(".dialog-backdrop");
   const openDialog = () => page.evaluate(() => (window as any).__mdhero_open_file());
 

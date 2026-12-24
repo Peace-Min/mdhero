@@ -58,6 +58,7 @@ Markdown is where developers, writers, and AI live today — READMEs, Claude Cod
 - **Markdown highlighting** — headings, emphasis, links, lists, quotes and code are colored as you type, in light and dark (Settings › Editor to turn it off)
 - **Save with `Cmd+S`** — writes back to disk; the file watcher knows it was you and skips the reload
 - **Formatting shortcuts** — `Cmd+B` bold, `Cmd+I` italic, `Cmd+Shift+X` strikethrough and `Cmd+K` link wrap the selection; press bold, italic or strikethrough again to remove it
+- **Formatting toolbar** — buttons above the editor for headings, bold, italic, lists, quotes, links, images, tables and code blocks, so you don't need to know the Markdown syntax
 - **Undo and redo** — `Cmd+Z` / `Shift+Cmd+Z` (also `Ctrl+Y` on Windows and Linux), a word at a time, with a separate history for each tab that survives switching tabs, toggling edit mode and saving
 - **Stays where you were** — source-line scroll sync keeps your position across viewer ↔ raw ↔ edit
 - **Dirty indicator** — `•` in the tab title and toolbar when you have unsaved changes
@@ -191,7 +192,7 @@ MDHero runs entirely on your machine.
 - **No telemetry.** No analytics. No tracking.
 - **No account required.** Use it anonymously.
 - **Your files never leave your computer.** Rendering happens locally.
-- **Network access** is limited to: asking GitHub whether there is a newer release (once per 24h, sending nothing about you; you can turn this off in Settings) and fetching URLs you explicitly paste into the Open URL feature. See [SECURITY.md](SECURITY.md#scope) for exactly what each request contains.
+- **Network access** is limited to: asking GitHub whether there is a newer release (once per 24h, sending nothing about you), fetching URLs you explicitly paste into the Open URL feature, images on the web that a document links to, and the Google search and AI entries of the right-click menu. All of these are **off by default** in this fork; turn them on under Settings → Online. See [SECURITY.md](SECURITY.md#scope) for exactly what each request contains.
 
 ---
 

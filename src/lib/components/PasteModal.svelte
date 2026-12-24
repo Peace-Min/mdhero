@@ -2,6 +2,7 @@
   import { isLlmEscaped, unescapeLlmOutput } from "$lib/utils/llm";
   import { MOD } from "$lib/utils/platform";
   import { isUrl, toRawUrl, urlToFileName } from "$lib/utils/url";
+  import { settings } from "$lib/stores/settings";
   import { renderFull } from "$lib/renderer/pipeline";
   import { tabStore } from "$lib/stores/tabs";
   import { document as docStore } from "$lib/stores/document";
@@ -157,7 +158,9 @@
         <div class="modal-header-left">
           <div class="mode-tabs">
             <button class="mode-tab" class:active={mode === "paste"} onclick={() => (mode = "paste")}>{$t('pasteModal.tabPaste')}</button>
-            <button class="mode-tab" class:active={mode === "url"} onclick={() => (mode = "url")}>{$t('pasteModal.tabUrl')}</button>
+            {#if $settings.openFromUrl}
+              <button class="mode-tab" class:active={mode === "url"} onclick={() => (mode = "url")}>{$t('pasteModal.tabUrl')}</button>
+            {/if}
           </div>
           {#if mode === "paste" && autoDetected}
             <span class="llm-badge">{$t('pasteModal.llmDetected')}</span>

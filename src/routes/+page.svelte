@@ -1443,6 +1443,7 @@
           maxWidth="100%"
           showLineNumbers={$settings.showLineNumbers}
           syntaxHighlighting={$settings.syntaxHighlighting}
+          formatToolbar={$settings.formatToolbar && !zenMode}
           split
           previewLeft={$settings.splitPreviewSide === "left"}
         />
@@ -1467,6 +1468,7 @@
           maxWidth={contentMaxWidth}
           showLineNumbers={$settings.showLineNumbers}
           syntaxHighlighting={$settings.syntaxHighlighting}
+          formatToolbar={$settings.formatToolbar && !zenMode}
         />
       {/key}
     {:else if rawMode}

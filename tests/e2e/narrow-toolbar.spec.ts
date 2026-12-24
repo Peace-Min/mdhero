@@ -39,7 +39,10 @@ const hiddenButtons = (page: Page) =>
 for (const locale of ["en", "de", "es", "fr", "ko", "zh-CN"]) {
   test(`${locale}: every toolbar button stays whole at every width`, async ({ page }) => {
     await launch(page, { files: { [A]: NOTES }, openAtLaunch: [A] });
-    await page.evaluate((l) => localStorage.setItem("mdhero_locale", l), locale);
+    await page.evaluate((l) => {
+      localStorage.setItem("mdhero_locale", l);
+      localStorage.setItem("mdhero-settings", JSON.stringify({ openFromUrl: true })); // the widest toolbar
+    }, locale);
     await page.reload();
     await expect(page.locator("article h1")).toBeVisible();
 
@@ -74,6 +77,8 @@ test("the tab row and the editor sit under a toolbar that wrapped to two rows", 
 test("what a narrow toolbar hides is in the More menu", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 600 });
   await launch(page, { files: { [A]: NOTES }, openAtLaunch: [A] });
+  await page.evaluate(() => localStorage.setItem("mdhero-settings", JSON.stringify({ openFromUrl: true })));
+  await page.reload();
   await page.getByRole("button", { name: "More", exact: true }).click();
   const menu = page.locator(".more-dropdown");
   for (const item of ["Open URL", "Reading preferences (Aa)", "Export PDF", "Copy as Markdown"]) {

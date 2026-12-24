@@ -257,7 +257,17 @@
     "aiLookup": "Búsqueda IA",
     "aiLookupHint": "Haz clic derecho en el texto seleccionado del visor para enviarlo a una herramienta de IA. Gestiona proveedores y mensajes guardados abajo.",
     "language": "Idioma",
-    "languageHint": "Idioma de la interfaz."
+    "languageHint": "Idioma de la interfaz.",
+    "formatToolbar": "Barra de formato",
+    "formatToolbarHint": "Muestra botones de títulos, negrita, listas y más encima del editor.",
+    "online": "En línea",
+    "onlineHint": "Funciones que usan internet. Todas están desactivadas de forma predeterminada.",
+    "openFromUrl": "Abrir desde URL",
+    "openFromUrlHint": "Descarga y abre archivos Markdown desde una dirección web.",
+    "loadWebImages": "Cargar imágenes web",
+    "loadWebImagesHint": "Carga las imágenes de la web que enlazan los documentos. Al activarlo, se aplica desde el próximo inicio de MDHero.",
+    "webLookup": "Menú de IA y búsqueda web",
+    "webLookupHint": "Añade la búsqueda de Google y herramientas de IA al menú contextual del texto seleccionado."
   },
   "toc": {
     "onThisPage": "En esta página",
@@ -383,5 +393,25 @@
     "untitled": "Sin título",
     "saveAsNotText": "MDHero solo puede guardar archivos Markdown o de texto. Añade .md al final de «{name}» e inténtalo de nuevo.",
     "saveAsOpenElsewhere": "«{name}» ya está abierto en otra pestaña. Cierra primero esa pestaña o elige otro nombre."
+  },
+  "format": {
+    "toolbar": "Formato",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "bold": "Negrita",
+    "italic": "Cursiva",
+    "strikethrough": "Tachado",
+    "inlineCode": "Código en línea",
+    "bulletList": "Lista con viñetas",
+    "numberedList": "Lista numerada",
+    "taskList": "Lista de tareas",
+    "quote": "Cita",
+    "link": "Enlace",
+    "image": "Imagen",
+    "table": "Tabla",
+    "tableHeader": "Columna",
+    "codeBlock": "Bloque de código",
+    "rule": "Línea horizontal"
   }
 }

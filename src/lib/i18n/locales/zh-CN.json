@@ -256,7 +256,17 @@
     "aiLookup": "AI 查询",
     "aiLookupHint": "在阅读器中右键选中文本，即可发送到 AI 工具。可在下方管理服务商和已保存的提示词。",
     "language": "语言",
-    "languageHint": "界面显示语言。"
+    "languageHint": "界面显示语言。",
+    "formatToolbar": "格式工具栏",
+    "formatToolbarHint": "在编辑器上方显示标题、粗体、列表等格式按钮。",
+    "online": "联网",
+    "onlineHint": "需要使用互联网的功能，默认全部关闭。",
+    "openFromUrl": "从 URL 打开",
+    "openFromUrlHint": "从网址获取并打开 Markdown 文件。",
+    "loadWebImages": "加载网络图片",
+    "loadWebImagesHint": "加载文档中链接的网络图片。开启后将在下次启动 MDHero 时生效。",
+    "webLookup": "AI 与网页搜索菜单",
+    "webLookupHint": "在所选文本的右键菜单中添加 Google 搜索和 AI 工具。"
   },
   "toc": {
     "onThisPage": "本页目录",
@@ -381,5 +391,25 @@
     "untitled": "未命名",
     "saveAsNotText": "MDHero 只能保存 Markdown 或文本文件。请在“{name}”末尾加上 .md 后重试。",
     "saveAsOpenElsewhere": "“{name}”已在另一个标签页中打开。请先关闭该标签页，或换一个名称。"
+  },
+  "format": {
+    "toolbar": "格式",
+    "heading1": "标题 1",
+    "heading2": "标题 2",
+    "heading3": "标题 3",
+    "bold": "粗体",
+    "italic": "斜体",
+    "strikethrough": "删除线",
+    "inlineCode": "行内代码",
+    "bulletList": "无序列表",
+    "numberedList": "有序列表",
+    "taskList": "任务列表",
+    "quote": "引用",
+    "link": "链接",
+    "image": "图片",
+    "table": "表格",
+    "tableHeader": "列",
+    "codeBlock": "代码块",
+    "rule": "分隔线"
   }
 }

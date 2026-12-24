@@ -24,7 +24,11 @@ const BOOLEANS = [
   ["restoreTabsOnLaunch", true],
   ["tocOpen", false],
   ["wrapCodeBlocks", false],
-  ["autoCheckUpdates", true],
+  ["formatToolbar", true],
+  ["autoCheckUpdates", false],
+  ["webLookup", false],
+  ["openFromUrl", false],
+  ["loadWebImages", false],
   ["hardLineBreaks", false],
   ["zenMode", false],
 ] as const;

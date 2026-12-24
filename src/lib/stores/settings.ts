@@ -34,9 +34,19 @@ export interface ReaderSettings {
   /** Which half the live preview takes in Split mode; the editor takes the
    *  other (#233). Right is the original layout. */
   splitPreviewSide: "right" | "left";
+  /** Buttons for headings, bold, lists and so on above the editor. */
+  formatToolbar: boolean;
   /** Ask GitHub once a day whether there is a newer release (#180). The
    *  manual "Check for Updates…" works either way. */
   autoCheckUpdates: boolean;
+  // The other features that reach the internet. All of them, the update check
+  // included, are off until switched on.
+  /** Search Google and AI Lookup in the right-click menu. */
+  webLookup: boolean;
+  /** Open a document from a URL. */
+  openFromUrl: boolean;
+  /** Load images a document links to on the web (see utils/web-images.ts). */
+  loadWebImages: boolean;
   /** Tabs in a row across the top, or in a resizable panel on the left. */
   tabsPosition: "top" | "side";
   /** Width of the side tabs panel in px. */
@@ -126,7 +136,11 @@ function loadSettings(): ReaderSettings {
     hardLineBreaks: false,
     zenMode: false,
     splitPreviewSide: "right",
-    autoCheckUpdates: true,
+    formatToolbar: true,
+    autoCheckUpdates: false,
+    webLookup: false,
+    openFromUrl: false,
+    loadWebImages: false,
     tabsPosition: "top",
     tabsWidth: DEFAULT_TABS_WIDTH,
   };
@@ -156,7 +170,11 @@ function loadSettings(): ReaderSettings {
         hardLineBreaks: storedBoolean(parsed.hardLineBreaks, defaults.hardLineBreaks),
         zenMode: storedBoolean(parsed.zenMode, defaults.zenMode),
         splitPreviewSide: parsed.splitPreviewSide === "left" ? "left" : "right",
+        formatToolbar: storedBoolean(parsed.formatToolbar, defaults.formatToolbar),
         autoCheckUpdates: storedBoolean(parsed.autoCheckUpdates, defaults.autoCheckUpdates),
+        webLookup: storedBoolean(parsed.webLookup, defaults.webLookup),
+        openFromUrl: storedBoolean(parsed.openFromUrl, defaults.openFromUrl),
+        loadWebImages: storedBoolean(parsed.loadWebImages, defaults.loadWebImages),
         tabsPosition: parsed.tabsPosition === "side" ? "side" : "top",
         tabsWidth: clampTabsWidth(parsed.tabsWidth),
       };
