@@ -92,13 +92,13 @@ try {
 
     # Scrolling the editor down must never move the preview back up.
     Invoke-Click (Find-Element $window '분할' 'Button')
-    $row = Find-Element $window '표' 'Text'
+    $table = Find-Element $window '*' 'Table'
     $r = (Find-Element $window '*' 'Edit').Current.BoundingRectangle
     [void][Win.Mouse]::SetCursorPos($r.X + $r.Width / 2, $r.Y + $r.Height / 2)
     $ys = foreach ($n in 1..50) {
       [Win.Mouse]::mouse_event(0x800, 0, 0, [uint32]4294967276, [UIntPtr]::Zero) # wheel, -20
       Start-Sleep -Milliseconds 120
-      $row.Current.BoundingRectangle.Y
+      $table.Current.BoundingRectangle.Y
     }
     Save-Screen 'scrolled.png'
     Write-Host "preview position: $($ys -join ' ')"
