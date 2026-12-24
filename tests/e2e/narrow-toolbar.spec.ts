@@ -36,7 +36,7 @@ const hiddenButtons = (page: Page) =>
     return bad;
   });
 
-for (const locale of ["en", "de", "es", "fr", "zh-CN"]) {
+for (const locale of ["en", "de", "es", "fr", "ko", "zh-CN"]) {
   test(`${locale}: every toolbar button stays whole at every width`, async ({ page }) => {
     await launch(page, { files: { [A]: NOTES }, openAtLaunch: [A] });
     await page.evaluate((l) => localStorage.setItem("mdhero_locale", l), locale);

@@ -4,6 +4,7 @@ import en from "../../src/lib/i18n/locales/en.json";
 import de from "../../src/lib/i18n/locales/de.json";
 import es from "../../src/lib/i18n/locales/es.json";
 import fr from "../../src/lib/i18n/locales/fr.json";
+import ko from "../../src/lib/i18n/locales/ko.json";
 import zhCN from "../../src/lib/i18n/locales/zh-CN.json";
 
 const LOCALE_KEY = "mdhero_locale";
@@ -43,7 +44,7 @@ const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe("locale dictionaries", () => {
   const base = messages(en);
-  const dictionaries: Record<string, Dict> = { de, es, fr, "zh-CN": zhCN };
+  const dictionaries: Record<string, Dict> = { de, es, fr, ko, "zh-CN": zhCN };
 
   for (const [code, dict] of Object.entries(dictionaries)) {
     const own = messages(dict);
@@ -74,6 +75,8 @@ describe("translate", () => {
     expect(i18n.translate("toolbar.open")).toBe("Open");
     i18n.setLocale("fr");
     expect(i18n.translate("toolbar.open")).toBe("Ouvrir");
+    i18n.setLocale("ko");
+    expect(i18n.translate("toolbar.open")).toBe("열기");
     i18n.setLocale("zh-CN");
     expect(i18n.translate("menu.file")).toBe("文件");
   });
@@ -92,6 +95,8 @@ describe("translate", () => {
     i18n.setLocale("fr");
     expect(i18n.translate("statusbar.words", { count: 0 })).toBe("0 mot");
     expect(i18n.translate("statusbar.words", { count: 2 })).toBe("2 mots");
+    i18n.setLocale("ko");
+    expect(i18n.translate("statusbar.words", { count: 1 })).toBe("1단어");
     i18n.setLocale("zh-CN");
     expect(i18n.translate("statusbar.words", { count: 1 })).toBe("1 字");
   });
@@ -128,6 +133,10 @@ describe("locale choice", () => {
     expect(get(i18n.locale)).toBe("es");
     expect(i18n.hasChosenLocale()).toBe(false);
     expect((globalThis as any).localStorage.getItem(LOCALE_KEY)).toBeNull();
+  });
+
+  it("uses Korean on a Korean OS", async () => {
+    expect(get((await load({}, "ko-KR")).locale)).toBe("ko");
   });
 
   it("maps any Chinese OS language to zh-CN and unsupported ones to English", async () => {
