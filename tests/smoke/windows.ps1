@@ -54,7 +54,12 @@ function Send-Keys($keys) {
 $app = $null
 try {
   # The ARM runner is left on the first-run privacy screen, which covers everything.
-  if ($env:CI) { Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue }
+  # Closing it opens the Start menu.
+  if ($env:CI -and (Get-Process WWAHost -ErrorAction SilentlyContinue)) {
+    Stop-Process -Name WWAHost -Force
+    Start-Sleep -Seconds 10
+    Send-Keys '{ESC}'
+  }
   Start-Process $Setup -ArgumentList '/S' -Wait
   $app = Start-Process "$env:LOCALAPPDATA\MDHero\mdhero.exe" -ArgumentList "`"$file`"" -PassThru
   while ($app.MainWindowHandle -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 500; $app.Refresh() }
@@ -71,8 +76,15 @@ try {
   if ($saved -ne "# 회의록`n`n**굵은 글자** 확인`n") { throw "saved text is wrong: $saved" }
 
   Invoke-Click (Find-Element $window '보기' 'Button')
-  Invoke-Click (Find-Element $window '회의록' 'Text') -Right
+  Invoke-Click (Find-Element $window '굵은 글자' 'Text') -Right
   Save-Screen 'context-menu.png'
+  # The lookup menu is off by default, so only the three editing items are left.
+  $class = New-Object System.Windows.Automation.PropertyCondition($UIA::ClassNameProperty, '#32768')
+  $menu = $UIA::RootElement.FindFirst($Descendants, $class)
+  if (-not $menu) { throw 'no native context menu' }
+  $items = @($menu.FindAll($Descendants, $All) | ForEach-Object { $_.Current.Name })
+  Write-Host "context menu: $($items -join ', ')"
+  if ($items.Count -ne 3) { throw "context menu has $($items.Count) items" }
   Send-Keys '{ESC}'
   Write-Host 'smoke test passed'
 } catch {
