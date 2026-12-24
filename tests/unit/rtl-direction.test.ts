@@ -106,7 +106,7 @@ describe("<div dir> wrapper lines (#95)", () => {
     const html = render('<div dir="rtl">\n\n```\nconst x = 1;\n```\n\n</div>');
     expect(html).not.toContain('<pre dir=');
     expect(html).not.toContain('<code dir=');
-    expect(html).toContain("<pre><code>");
+    expect(html).toContain("<pre><code data-source-line=\"2\">");
   });
 });
 

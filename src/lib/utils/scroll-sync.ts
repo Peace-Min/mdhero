@@ -92,43 +92,55 @@ function lineOf(el: HTMLElement): number {
 
 // --- Rendered blocks inside a scroll container (split-mode preview, #74) ---
 //
-// Same anchoring as the viewer above, but relative to a container that scrolls
-// itself instead of the window, so the reference line is the container's top
-// edge rather than the sticky chrome.
+// Only the first source line of a block is stamped, and a table or a list spans
+// many. Positions in between are interpolated from one stamp to the next, so
+// line ↔ pixel is continuous and only ever increases. Taking the fraction of a
+// line as a fraction of the whole block instead made the preview run through
+// the block once per source line, jumping back at the start of each.
 
-/** Fractional source line anchored at the top of `container`'s viewport. */
-export function readBlockLineIn(container: HTMLElement): number {
-  const top = container.getBoundingClientRect().top;
-  const elements = container.querySelectorAll<HTMLElement>("[data-source-line]");
-  if (elements.length === 0) return 0;
-  for (const el of elements) {
-    const rect = el.getBoundingClientRect();
-    if (rect.bottom > top) {
-      const frac = rect.height > 0 ? clamp01((top - rect.top) / rect.height) : 0;
-      return lineOf(el) + frac;
-    }
-  }
-  return lineOf(elements[elements.length - 1]);
+interface BlockAnchor {
+  line: number;
+  /** scrollTop that puts `line` at the top of the container. */
+  y: number;
 }
 
-/** Scroll `container` so the block holding fractional `anchor` sits at its top. */
-export function scrollBlocksToLineIn(container: HTMLElement, anchor: number): void {
-  if (anchor <= 0) {
-    container.scrollTop = 0;
-    return;
+function blockAnchors(container: HTMLElement, lineCount: number): BlockAnchor[] {
+  const origin = container.getBoundingClientRect().top - container.scrollTop;
+  const anchors: BlockAnchor[] = [{ line: 0, y: 0 }];
+  let bottom = 0;
+  // Out-of-order blocks are skipped: footnotes are drawn at the end, wherever
+  // they were written, and blocks in a closed section have no height.
+  const add = (line: number, y: number) => {
+    const last = anchors[anchors.length - 1];
+    if (line > last.line && y >= last.y) anchors.push({ line, y });
+  };
+  for (const el of container.querySelectorAll<HTMLElement>("[data-source-line]")) {
+    const rect = el.getBoundingClientRect();
+    if (rect.height === 0) continue;
+    add(lineOf(el), rect.top - origin);
+    bottom = Math.max(bottom, rect.bottom - origin);
   }
-  const elements = Array.from(container.querySelectorAll<HTMLElement>("[data-source-line]"));
-  if (elements.length === 0) return;
-  const floor = Math.floor(anchor);
-  const frac = anchor - floor;
-  let target = elements[0];
-  for (const el of elements) {
-    if (lineOf(el) <= floor) target = el;
-    else break;
-  }
-  const rect = target.getBoundingClientRect();
-  const top = container.getBoundingClientRect().top;
-  container.scrollTop += rect.top - top + frac * rect.height;
+  add(lineCount, bottom);
+  return anchors;
+}
+
+function interpolate(anchors: BlockAnchor[], from: "line" | "y", to: "line" | "y", value: number): number {
+  let i = anchors.length - 1;
+  while (i > 0 && anchors[i][from] > value) i--;
+  const a = anchors[i];
+  const b = anchors[i + 1];
+  if (!b) return a[to];
+  return a[to] + clamp01((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to]);
+}
+
+/** Fractional source line at the top of `container`, for a source of `lineCount` lines. */
+export function readBlockLineIn(container: HTMLElement, lineCount: number): number {
+  return interpolate(blockAnchors(container, lineCount), "y", "line", container.scrollTop);
+}
+
+/** Scroll `container` so fractional source line `anchor` sits at its top. */
+export function scrollBlocksToLineIn(container: HTMLElement, anchor: number, lineCount: number): void {
+  container.scrollTop = interpolate(blockAnchors(container, lineCount), "line", "y", anchor);
 }
 
 // --- Raw (window-scrolled <pre class="raw-source">) ---

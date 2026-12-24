@@ -103,8 +103,8 @@ export function attachSplitSync(textarea: HTMLTextAreaElement, preview: HTMLElem
     },
   };
   const previewPane: SyncPane = {
-    readLine: () => readBlockLineIn(preview),
-    scrollToLine: (line) => scrollBlocksToLineIn(preview, line),
+    readLine: () => readBlockLineIn(preview, offsets().length),
+    scrollToLine: (line) => scrollBlocksToLineIn(preview, line, offsets().length),
   };
 
   const sync = createSplitSync(editorPane, previewPane);

@@ -167,12 +167,13 @@ export function setHardLineBreaks(on: boolean): boolean {
 
 /**
  * Stamp top-level block elements with `data-source-line="N"` (0-indexed line in
- * source markdown). Used by the scroll-sync logic to map view ↔ raw ↔ editor.
+ * source markdown), including those that are a single token, such as code
+ * blocks and rules. Used by the scroll-sync logic to map view ↔ raw ↔ editor.
  */
 function addSourceLinePlugin(mdInstance: MarkdownIt) {
   mdInstance.core.ruler.push("source-line", (state) => {
     for (const token of state.tokens) {
-      if (token.map && token.level === 0 && token.type.endsWith("_open")) {
+      if (token.map && token.level === 0 && token.nesting >= 0) {
         token.attrSet("data-source-line", String(token.map[0]));
       }
     }
