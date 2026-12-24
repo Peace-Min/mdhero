@@ -172,12 +172,38 @@ export function setHardLineBreaks(on: boolean): boolean {
  */
 function addSourceLinePlugin(mdInstance: MarkdownIt) {
   mdInstance.core.ruler.push("source-line", (state) => {
+    // Lines of frontmatter cut off above what markdown-it was given.
+    const above: number = state.env?.linesAbove ?? 0;
     for (const token of state.tokens) {
       if (token.map && token.level === 0 && token.nesting >= 0) {
-        token.attrSet("data-source-line", String(token.map[0]));
+        token.attrSet("data-source-line", String(token.map[0] + above));
       }
     }
   });
+}
+
+const CJK_RE = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const PUNCT_RE = /[\p{P}\p{S}]/u;
+
+/**
+ * Let `*` and `~~` close after punctuation, or open before it, when the
+ * character on the other side is Korean, Japanese or Chinese. CommonMark asks
+ * for a space there, which those languages don't write: `**100%**로` and
+ * `**(주)**가` showed their asterisks. `_` keeps the standard rule, so
+ * names like `a_(b)_c` stay as typed.
+ */
+function addCjkEmphasis(mdInstance: MarkdownIt) {
+  mdInstance.inline.State = class extends mdInstance.inline.State {
+    scanDelims(start: number, canSplitWord: boolean) {
+      const found = super.scanDelims(start, canSplitWord);
+      if (!canSplitWord || found.can_open === found.can_close) return found;
+      const before = [...this.src.slice(Math.max(0, start - 2), start)].pop() ?? " ";
+      const after = String.fromCodePoint(this.src.codePointAt(start + found.length) ?? 0x20);
+      if (PUNCT_RE.test(before) && CJK_RE.test(after)) found.can_close = true;
+      if (CJK_RE.test(before) && PUNCT_RE.test(after)) found.can_open = true;
+      return found;
+    }
+  };
 }
 
 // Text-bearing blocks that should auto-detect direction. Code and math are
@@ -334,6 +360,7 @@ function buildRenderer(): MarkdownIt {
   });
 
   instance.use(taskLists, { enabled: false, label: true });
+  addCjkEmphasis(instance);
   addFootnotes(instance);
   addDetails(instance);
   instance.use(anchor, { permalink: false, slugify: slugifyHeading });
@@ -395,7 +422,9 @@ export function renderFull(markdown: string, baseDir?: string): RenderResult {
 
   const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
 
-  const raw = md.render(content);
+  // `content` is a tail of `source`, so what was cut off is the frontmatter.
+  const linesAbove = source.slice(0, source.length - content.length).split("\n").length - 1;
+  const raw = md.render(content, { linesAbove });
   let html = DOMPurify.sanitize(raw, {
     ADD_TAGS: [
       "pre", "code", "math", "mrow", "mi", "mo", "mn", "msup", "msub",
