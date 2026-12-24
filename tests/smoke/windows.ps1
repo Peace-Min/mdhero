@@ -55,7 +55,7 @@ $app = $null
 try {
   Start-Process $Setup -ArgumentList '/S' -Wait
   $app = Start-Process "$env:LOCALAPPDATA\MDHero\mdhero.exe" -ArgumentList "`"$file`"" -PassThru
-  while (-not $app.MainWindowHandle) { Start-Sleep -Milliseconds 500; $app.Refresh() }
+  while ($app.MainWindowHandle -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 500; $app.Refresh() }
   $window = $UIA::FromHandle($app.MainWindowHandle)
 
   Invoke-Click (Find-Element $window '한국어*')
