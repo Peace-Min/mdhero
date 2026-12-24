@@ -17,7 +17,8 @@ $All = [System.Windows.Automation.Condition]::TrueCondition
 
 $Out = (New-Item -ItemType Directory -Force $Out).FullName
 $file = Join-Path $Out 'notes.md'
-$rest = "`n`n**굵은 글자** 확인`n`n| 표 |`n| --- |`n" + ((1..60 | ForEach-Object { "| $_ |" }) -join "`n") + "`n"
+# Windows line endings, which a save has to keep.
+$rest = ("`n`n**굵은 글자** 확인`n`n달성률은 **100%**로`n`n| 표 |`n| --- |`n" + ((1..60 | ForEach-Object { "| $_ |" }) -join "`n") + "`n").Replace("`n", "`r`n")
 [IO.File]::WriteAllText($file, "회의록$rest")
 
 function Save-Screen($name) {
@@ -81,6 +82,7 @@ try {
   Invoke-Click (Find-Element $window '*' 'Edit')
   Send-Keys '^{HOME}'
   Invoke-Click (Find-Element $window '제목 1' 'Button')
+  [void](Find-Element $window '100%' 'Text') # bold, so a text of its own without the asterisks
   Save-Screen 'split.png'
   Send-Keys '^s'
   $saved = [IO.File]::ReadAllText($file)
@@ -112,6 +114,24 @@ try {
     $back = 1..49 | Where-Object { $ys[$_] -gt $ys[$_ - 1] + 1 }
     if ($back) { throw "the preview jumped back $(@($back).Count) times" }
     if ($ys[0] - $ys[-1] -lt 100) { throw 'the preview did not follow the editor' }
+
+    # What is typed at the end has to show in the preview.
+    Invoke-Click (Find-Element $window '*' 'Edit')
+    Send-Keys '^{END}'
+    Send-Keys '{ENTER}the last words'
+    $typed = (Find-Element $window 'the last words' 'Text').Current.BoundingRectangle
+    Save-Screen 'typed-at-end.png'
+    $w = $window.Current.BoundingRectangle
+    if ($typed.Bottom -gt $w.Bottom -or $typed.Top -lt $r.Top) { throw "the typed text is out of view: $typed in $w" }
+
+    # For the eye: the same rows before and after a mode switch.
+    Invoke-Click (Find-Element $window '보기' 'Button')
+    [void][Win.Mouse]::SetCursorPos($w.X + $w.Width / 2, $w.Y + $w.Height / 2)
+    foreach ($n in 1..10) { [Win.Mouse]::mouse_event(0x800, 0, 0, [uint32]4294967196, [UIntPtr]::Zero); Start-Sleep -Milliseconds 100 } # -100
+    Start-Sleep -Seconds 1
+    Save-Screen 'view.png'
+    Invoke-Click (Find-Element $window '편집' 'Button')
+    Save-Screen 'edit.png'
   }
   Write-Host 'smoke test passed'
 } catch {
