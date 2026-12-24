@@ -1,0 +1,85 @@
+# Installs the app and drives it with the mouse and keyboard. The e2e suite runs
+# in a browser with a fake backend, so it cannot cover the native parts.
+#   pwsh tests/smoke/windows.ps1 <setup.exe> <output dir>
+param([string]$Setup, [string]$Out)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Win -Name Mouse -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
+'@
+$UIA = [System.Windows.Automation.AutomationElement]
+$Descendants = [System.Windows.Automation.TreeScope]::Descendants
+$All = [System.Windows.Automation.Condition]::TrueCondition
+
+$Out = (New-Item -ItemType Directory -Force $Out).FullName
+$file = Join-Path $Out 'notes.md'
+[IO.File]::WriteAllText($file, "회의록`n`n**굵은 글자** 확인`n")
+
+function Save-Screen($name) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+  $i.Save((Join-Path $Out $name))
+}
+
+function Find-Element($root, [string]$pattern, [string]$type = '*') {
+  for ($n = 0; $n -lt 40; $n++) {
+    foreach ($e in $root.FindAll($Descendants, $All)) {
+      try {
+        $c = $e.Current
+        if ($c.Name -like $pattern -and $c.ControlType.ProgrammaticName -like "ControlType.$type" -and $c.BoundingRectangle.Width -gt 0) { return $e }
+      } catch {}
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  throw "not on screen: $pattern ($type)"
+}
+
+function Invoke-Click($element, [switch]$Right) {
+  $r = $element.Current.BoundingRectangle
+  [void][Win.Mouse]::SetCursorPos($r.X + [Math]::Min(40, $r.Width / 2), $r.Y + $r.Height / 2)
+  Start-Sleep -Milliseconds 200
+  $down, $up = if ($Right) { 8, 16 } else { 2, 4 }
+  [Win.Mouse]::mouse_event($down, 0, 0, 0, [UIntPtr]::Zero)
+  [Win.Mouse]::mouse_event($up, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 800
+}
+
+function Send-Keys($keys) {
+  [System.Windows.Forms.SendKeys]::SendWait($keys)
+  Start-Sleep -Milliseconds 800
+}
+
+$app = $null
+try {
+  Start-Process $Setup -ArgumentList '/S' -Wait
+  $app = Start-Process "$env:LOCALAPPDATA\MDHero\mdhero.exe" -ArgumentList "`"$file`"" -PassThru
+  while (-not $app.MainWindowHandle) { Start-Sleep -Milliseconds 500; $app.Refresh() }
+  $window = $UIA::FromHandle($app.MainWindowHandle)
+
+  Invoke-Click (Find-Element $window '한국어*')
+  Invoke-Click (Find-Element $window '분할' 'Button')
+  Invoke-Click (Find-Element $window '*굵은 글자*' 'Edit')
+  Send-Keys '^{HOME}'
+  Invoke-Click (Find-Element $window '제목 1' 'Button')
+  Save-Screen 'split.png'
+  Send-Keys '^s'
+  $saved = [IO.File]::ReadAllText($file)
+  if ($saved -ne "# 회의록`n`n**굵은 글자** 확인`n") { throw "saved text is wrong: $saved" }
+
+  Invoke-Click (Find-Element $window '보기' 'Button')
+  Invoke-Click (Find-Element $window '회의록' 'Text') -Right
+  Save-Screen 'context-menu.png'
+  Send-Keys '{ESC}'
+  Write-Host 'smoke test passed'
+} catch {
+  Save-Screen 'failure.png'
+  if ($window) {
+    $window.FindAll($Descendants, $All) | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) | $($_.Current.Name)" } |
+      Set-Content (Join-Path $Out 'elements.txt')
+  }
+  throw
+} finally {
+  if ($app) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+}
