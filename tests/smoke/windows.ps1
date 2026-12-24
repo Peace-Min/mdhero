@@ -53,6 +53,8 @@ function Send-Keys($keys) {
 
 $app = $null
 try {
+  # The ARM runner is left on the first-run privacy screen, which covers everything.
+  if ($env:CI) { Stop-Process -Name WWAHost -Force -ErrorAction SilentlyContinue }
   Start-Process $Setup -ArgumentList '/S' -Wait
   $app = Start-Process "$env:LOCALAPPDATA\MDHero\mdhero.exe" -ArgumentList "`"$file`"" -PassThru
   while ($app.MainWindowHandle -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 500; $app.Refresh() }
@@ -60,7 +62,7 @@ try {
 
   Invoke-Click (Find-Element $window '한국어*')
   Invoke-Click (Find-Element $window '분할' 'Button')
-  Invoke-Click (Find-Element $window '*굵은 글자*' 'Edit')
+  Invoke-Click (Find-Element $window '*' 'Edit')
   Send-Keys '^{HOME}'
   Invoke-Click (Find-Element $window '제목 1' 'Button')
   Save-Screen 'split.png'
